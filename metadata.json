@@ -1,0 +1,6 @@
+{
+  "name": "Ravi Chicken Center",
+  "description": "Bilingual Billing and Business Management System for Ravi Chicken Center (ರವಿ ಚಿಕನ್ ಸೆಂಟರ್)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
