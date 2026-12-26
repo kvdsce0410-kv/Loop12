@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { translations } from '../locales/translations';
+import { authFetch } from '../utils/authSession';
 import { BarChart3, Download, Printer, DollarSign, TrendingUp, ShoppingCart, Receipt } from 'lucide-react';
 
 interface ReportsManagerProps {
@@ -20,7 +21,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
   const fetchDashboard = async () => {
     setErrorMsg('');
     try {
-      const res = await fetch('/api/dashboard');
+      const res = await authFetch('/api/dashboard');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setDashboardData(data);
@@ -41,7 +42,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
   const handleExportCSV = async () => {
     setErrorMsg('');
     try {
-      const res = await fetch('/api/backup/export');
+      const res = await authFetch('/api/backup/export');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const rows: string[][] = [
@@ -89,7 +90,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
       <div className="bg-white p-6 rounded-2xl border border-[#E9F4EC] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold text-[#174C35] flex items-center space-x-2">
-            <BarChart3 className="w-6 h-6 text-[#3F8059]" />
+            <BarChart3 className="w-6 h-6 text-[#287A58]" />
             <span>{language === 'kn' ? 'ಲಾಭ ಹಾಗೂ ನಷ್ಟ ವರದಿ (Profit & Loss Statement)' : 'Profit & Loss Statement & Financial Reports'}</span>
           </h2>
           <p className="text-xs text-[#68766D] mt-1">
@@ -104,12 +105,12 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
             onClick={handleExportCSV}
             className="bg-[#FFF9EF] hover:bg-[#E9F4EC] text-[#174C35] border border-[#E9F4EC] px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow-sm transition"
           >
-            <Download className="w-4 h-4 text-[#3F8059]" />
+            <Download className="w-4 h-4 text-[#287A58]" />
             <span>{t.exportCsv}</span>
           </button>
           <button
             onClick={handlePrint}
-            className="bg-[#174C35] hover:bg-[#3F8059] text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow transition"
+            className="bg-[#174C35] hover:bg-[#287A58] text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow transition"
           >
             <Printer className="w-4 h-4 text-[#F0B85A]" />
             <span>{t.print}</span>
@@ -134,7 +135,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
             </div>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#26352B]">₹{overall.totalSalesAmount.toLocaleString('en-IN')}</h3>
+            <h3 className="text-2xl font-black text-[#303632]">₹{overall.totalSalesAmount.toLocaleString('en-IN')}</h3>
             <p className="text-xs text-emerald-600 mt-1">{language === 'kn' ? 'ಎಲ್ಲಾ ಮಾರಾಟಗಳು' : 'Total accumulated sales'}</p>
           </div>
         </div>
@@ -148,7 +149,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
             </div>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#26352B]">₹{overall.totalPurchasesAmount.toLocaleString('en-IN')}</h3>
+            <h3 className="text-2xl font-black text-[#303632]">₹{overall.totalPurchasesAmount.toLocaleString('en-IN')}</h3>
             <p className="text-xs text-amber-600 mt-1">{language === 'kn' ? 'ಕೋಳಿ ಖರೀದಿ ವೆಚ್ಚ' : 'Total chicken purchases'}</p>
           </div>
         </div>
@@ -162,7 +163,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
             </div>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#26352B]">₹{overall.totalExpenseAmount.toLocaleString('en-IN')}</h3>
+            <h3 className="text-2xl font-black text-[#303632]">₹{overall.totalExpenseAmount.toLocaleString('en-IN')}</h3>
             <p className="text-xs text-red-600 mt-1">{language === 'kn' ? 'ಕೂಲಿ, ಬಾಡಿಗೆ, ಇತರೆ' : 'Worker pay, rent, transport'}</p>
           </div>
         </div>
@@ -186,23 +187,23 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ language }) => {
 
       {/* Detailed P&L Breakdown Table */}
       <div className="bg-white p-6 rounded-2xl border border-[#E9F4EC] shadow-sm">
-        <h3 className="text-lg font-bold text-[#26352B] mb-4">
+        <h3 className="text-lg font-bold text-[#303632] mb-4">
           {language === 'kn' ? 'ಹಣಕಾಸಿನ ಸಾರಾಂಶ ಕೋಷ್ಟಕ' : 'Financial Statement Breakdown'}
         </h3>
 
         <div className="space-y-3 text-sm">
           <div className="flex justify-between p-3.5 bg-[#FFF9EF] rounded-xl border border-[#E9F4EC]">
-            <span className="font-semibold text-[#26352B]">{language === 'kn' ? 'ಒಟ್ಟು ಮಾರಾಟ ಆದಾಯ (Total Sales)' : 'Total Sales Revenue'}</span>
+            <span className="font-semibold text-[#303632]">{language === 'kn' ? 'ಒಟ್ಟು ಮಾರಾಟ ಆದಾಯ (Total Sales)' : 'Total Sales Revenue'}</span>
             <span className="font-bold text-[#174C35]">₹{overall.totalSalesAmount.toLocaleString('en-IN')}</span>
           </div>
 
           <div className="flex justify-between p-3.5 bg-red-50/50 rounded-xl border border-red-100">
-            <span className="font-semibold text-[#26352B]">{language === 'kn' ? 'ಮೈನಸ್: ಒಟ್ಟು ಖರೀದಿ ವೆಚ್ಚ (Total Purchases)' : 'Less: Total Purchase Costs'}</span>
+            <span className="font-semibold text-[#303632]">{language === 'kn' ? 'ಮೈನಸ್: ಒಟ್ಟು ಖರೀದಿ ವೆಚ್ಚ (Total Purchases)' : 'Less: Total Purchase Costs'}</span>
             <span className="font-bold text-red-700">- ₹{overall.totalPurchasesAmount.toLocaleString('en-IN')}</span>
           </div>
 
           <div className="flex justify-between p-3.5 bg-amber-50/50 rounded-xl border border-amber-100">
-            <span className="font-semibold text-[#26352B]">{language === 'kn' ? 'ಮೈನಸ್: ಅಂಗಡಿ ಖರ್ಚುಗಳು (Operating Expenses)' : 'Less: Operating Expenses'}</span>
+            <span className="font-semibold text-[#303632]">{language === 'kn' ? 'ಮೈನಸ್: ಅಂಗಡಿ ಖರ್ಚುಗಳು (Operating Expenses)' : 'Less: Operating Expenses'}</span>
             <span className="font-bold text-amber-800">- ₹{overall.totalExpenseAmount.toLocaleString('en-IN')}</span>
           </div>
 

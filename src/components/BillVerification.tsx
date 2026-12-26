@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { translations } from '../locales/translations';
+import { authFetch } from '../utils/authSession';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -42,7 +43,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
   const [payBill, setPayBill] = useState<any | null>(null);
   const [payForm, setPayForm] = useState({
     amount: '',
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toLocaleDateString('en-CA'),
     method: 'Cash',
     notes: ''
   });
@@ -70,7 +71,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     setIsLoading(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/bills');
+      const res = await authFetch('/api/bills');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setBills(Array.isArray(data) ? data : []);
@@ -120,7 +121,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     setErrorMsg('');
     setIsSavingEdit(true);
     try {
-      const res = await fetch(`/api/bills/${id}`, {
+      const res = await authFetch(`/api/bills/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -148,7 +149,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
   const handleAcceptBill = async (b: any) => {
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/bills/${b.id}`, {
+      const res = await authFetch(`/api/bills/${b.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -177,7 +178,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     setPayError('');
     setPayForm({
       amount: String(due > 0 ? due : ''),
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toLocaleDateString('en-CA'),
       method: 'Cash',
       notes: ''
     });
@@ -187,9 +188,18 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     e.preventDefault();
     if (!payBill || isPaying) return;
     const amt = Number(payForm.amount);
+    const dueBefore = getBillDue(payBill);
     if (isNaN(amt) || amt <= 0) {
       setPayError(
         language === 'kn' ? 'ಸರಿಯಾದ ಪಾವತಿ ಮೊತ್ತ ನಮೂದಿಸಿ.' : 'Please enter a valid payment amount.'
+      );
+      return;
+    }
+    if (amt > dueBefore + 0.01) {
+      setPayError(
+        language === 'kn'
+          ? `ಈ ಬಿಲ್‌ಗೆ ಕೇವಲ ${fmtINR(dueBefore)} ಬಾಕಿ ಇದೆ.`
+          : `Only ${fmtINR(dueBefore)} is remaining on this bill.`
       );
       return;
     }
@@ -197,7 +207,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     setIsPaying(true);
     setPayError('');
     try {
-      const res = await fetch('/api/payments', {
+      const res = await authFetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -242,12 +252,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
     if (status === 'Lower') return { label: t.lower, cls: 'bg-blue-50 text-blue-700 border-blue-200' };
     if (status === 'Needs Review')
       return { label: t.needsReview, cls: 'bg-amber-50 text-amber-800 border-amber-200' };
-    return { label: t.matched, cls: 'bg-[#EDF4EF] text-[#235D42] border-[#DCE6DF]' };
+    return { label: t.matched, cls: 'bg-[#EEF5F0] text-[#205B45] border-[#E4EBE6]' };
   };
 
   const getPaymentStatusInfo = (status: string) => {
     if (status === 'Paid')
-      return { label: t.fullyPaid, cls: 'bg-[#EDF4EF] text-[#235D42] border-[#DCE6DF]', icon: CheckCircle2 };
+      return { label: t.fullyPaid, cls: 'bg-[#EEF5F0] text-[#205B45] border-[#E4EBE6]', icon: CheckCircle2 };
     if (status === 'Partly Paid')
       return { label: t.partlyPaid, cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: Clock };
     return { label: t.notPaid, cls: 'bg-red-50 text-red-700 border-red-200', icon: AlertCircle };
@@ -302,12 +312,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
               </button>
             </div>
           ) : (
-            <div className="p-4 sm:p-5 bg-[#EDF4EF] border border-[#DCE6DF] rounded-2xl flex items-center gap-3">
-              <div className="p-2.5 bg-white text-[#235D42] rounded-xl flex-shrink-0">
+            <div className="p-4 sm:p-5 bg-[#EEF5F0] border border-[#E4EBE6] rounded-2xl flex items-center gap-3">
+              <div className="p-2.5 bg-white text-[#205B45] rounded-xl flex-shrink-0">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-base font-bold text-[#235D42]">{t.allPaidBanner}</p>
+                <p className="text-base font-bold text-[#205B45]">{t.allPaidBanner}</p>
                 <p className="text-sm text-[#496354]">
                   {language === 'kn'
                     ? `ಒಟ್ಟು ${paidBills.length} ಬಿಲ್‌ಗಳಿಗೆ ಹಣ ಕೊಟ್ಟಾಗಿದೆ.`
@@ -335,8 +345,8 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                 onClick={() => setStatusFilter(item.id)}
                 className={`px-4 py-2.5 rounded-xl text-sm font-bold transition border ${
                   statusFilter === item.id
-                    ? 'bg-[#235D42] text-white border-[#235D42]'
-                    : 'bg-white text-[#26352B] border-[#DCE6DF] hover:bg-[#EDF4EF]'
+                    ? 'bg-[#205B45] text-white border-[#205B45]'
+                    : 'bg-white text-[#303632] border-[#E4EBE6] hover:bg-[#EEF5F0]'
                 }`}
               >
                 {item.label}
@@ -347,7 +357,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
           <button
             type="button"
             onClick={fetchBills}
-            className="self-start sm:self-auto px-3.5 py-2.5 rounded-xl border border-[#DCE6DF] bg-white text-[#235D42] hover:bg-[#EDF4EF] text-sm font-bold inline-flex items-center gap-1.5"
+            className="self-start sm:self-auto px-3.5 py-2.5 rounded-xl border border-[#E4EBE6] bg-white text-[#205B45] hover:bg-[#EEF5F0] text-sm font-bold inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             <span>{t.retry}</span>
@@ -355,7 +365,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
         </div>
 
         {successMsg && (
-          <div className="p-4 bg-[#EDF4EF] border border-[#235D42]/30 text-[#235D42] rounded-2xl flex items-center gap-2.5 text-base font-semibold">
+          <div className="p-4 bg-[#EEF5F0] border border-[#205B45]/30 text-[#205B45] rounded-2xl flex items-center gap-2.5 text-base font-semibold">
             <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
             <span>{successMsg}</span>
           </div>
@@ -369,12 +379,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
 
         {/* Loading / Empty / Card List */}
         {isLoading ? (
-          <div className="bg-white rounded-2xl border border-[#DCE6DF] p-10 text-center text-[#5E6D63]">
-            <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-[#235D42]" />
+          <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-10 text-center text-[#5B665F]">
+            <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-[#205B45]" />
             <p className="text-base font-medium">{t.loading}</p>
           </div>
         ) : visibleBills.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#DCE6DF] p-10 text-center text-[#5E6D63]">
+          <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-10 text-center text-[#5B665F]">
             <p className="text-base font-medium">{t.noRecords}</p>
           </div>
         ) : (
@@ -405,13 +415,13 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
               return (
                 <div
                   key={b.id}
-                  className="bg-white rounded-2xl border border-[#DCE6DF] p-5 space-y-4"
+                  className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-5 space-y-4"
                 >
                   {/* Card Header: Name, Date, Status Badges */}
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-[#EDF4EF]">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-[#EEF5F0]">
                     <div>
-                      <h3 className="text-lg font-bold text-[#26352B]">{mediatorTitle}</h3>
-                      <p className="text-sm text-[#5E6D63]">
+                      <h3 className="text-lg font-bold text-[#303632]">{mediatorTitle}</h3>
+                      <p className="text-sm text-[#5B665F]">
                         {b.purchaseDate || '-'} • #{b.id.slice(-5)}
                       </p>
                     </div>
@@ -441,22 +451,22 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                   {!isEditing ? (
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="bg-[#FAF7F2] rounded-xl p-3.5 border border-[#E6ECE8]">
-                          <p className="text-xs font-bold text-[#5E6D63] uppercase">{t.shopCalcAmt}</p>
-                          <p className="text-xl font-extrabold text-[#235D42] mt-0.5">
+                        <div className="bg-[#FFF9F2] rounded-xl p-3.5 border border-[#E4EBE6]">
+                          <p className="text-xs font-bold text-[#5B665F] uppercase">{t.shopCalcAmt}</p>
+                          <p className="text-xl font-extrabold text-[#205B45] mt-0.5">
                             {fmtINR(b.shopCalculatedAmount)}
                           </p>
-                          <p className="text-sm text-[#5E6D63] mt-0.5">
+                          <p className="text-sm text-[#5B665F] mt-0.5">
                             {shopWeight} kg × {fmtINR(shopRate)}
                           </p>
                         </div>
 
-                        <div className="bg-[#FAF7F2] rounded-xl p-3.5 border border-[#E6ECE8]">
-                          <p className="text-xs font-bold text-[#5E6D63] uppercase">{t.mediatorBillAmt}</p>
-                          <p className="text-xl font-extrabold text-[#26352B] mt-0.5">
+                        <div className="bg-[#FFF9F2] rounded-xl p-3.5 border border-[#E4EBE6]">
+                          <p className="text-xs font-bold text-[#5B665F] uppercase">{t.mediatorBillAmt}</p>
+                          <p className="text-xl font-extrabold text-[#303632] mt-0.5">
                             {fmtINR(b.mediatorBillAmount)}
                           </p>
-                          <p className="text-sm text-[#5E6D63] mt-0.5">
+                          <p className="text-sm text-[#5B665F] mt-0.5">
                             {medWeight} kg × {fmtINR(medRate)}
                           </p>
                         </div>
@@ -467,22 +477,22 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                               ? 'bg-red-50 border-red-200'
                               : diff < 0
                               ? 'bg-blue-50 border-blue-200'
-                              : 'bg-[#EDF4EF] border-[#DCE6DF]'
+                              : 'bg-[#EEF5F0] border-[#E4EBE6]'
                           }`}
                         >
-                          <p className="text-xs font-bold text-[#5E6D63] uppercase">{t.diffAmount}</p>
+                          <p className="text-xs font-bold text-[#5B665F] uppercase">{t.diffAmount}</p>
                           <p
                             className={`text-xl font-extrabold mt-0.5 ${
                               diff > 0
                                 ? 'text-red-700'
                                 : diff < 0
                                 ? 'text-blue-700'
-                                : 'text-[#235D42]'
+                                : 'text-[#205B45]'
                             }`}
                           >
                             {diff > 0 ? `+${fmtINR(diff)}` : diff < 0 ? `-${fmtINR(Math.abs(diff))}` : '₹0'}
                           </p>
-                          <p className="text-sm text-[#5E6D63] mt-0.5">
+                          <p className="text-sm text-[#5B665F] mt-0.5">
                             {diff === 0 ? t.matched : diff > 0 ? t.higher : t.lower}
                           </p>
                         </div>
@@ -490,12 +500,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
 
                       {/* Clear Weight Diff & Rate Diff row */}
                       <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E6ECE8] flex items-center justify-between gap-2">
-                          <span className="text-[#5E6D63] font-semibold">{t.weightDiff}</span>
+                        <div className="px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E4EBE6] flex items-center justify-between gap-2">
+                          <span className="text-[#5B665F] font-semibold">{t.weightDiff}</span>
                           <span
                             className={`font-bold ${
                               weightDiff === 0
-                                ? 'text-[#235D42]'
+                                ? 'text-[#205B45]'
                                 : weightDiff > 0
                                 ? 'text-red-700'
                                 : 'text-blue-700'
@@ -505,12 +515,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                           </span>
                         </div>
 
-                        <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E6ECE8] flex items-center justify-between gap-2">
-                          <span className="text-[#5E6D63] font-semibold">{t.rateDiff}</span>
+                        <div className="px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E4EBE6] flex items-center justify-between gap-2">
+                          <span className="text-[#5B665F] font-semibold">{t.rateDiff}</span>
                           <span
                             className={`font-bold ${
                               rateDiff === 0
-                                ? 'text-[#235D42]'
+                                ? 'text-[#205B45]'
                                 : rateDiff > 0
                                 ? 'text-red-700'
                                 : 'text-blue-700'
@@ -523,13 +533,13 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                     </>
                   ) : (
                     /* Inline Edit Mediator Bill Form */
-                    <div className="bg-[#FAF7F2] rounded-xl p-4 border border-[#DCE6DF] space-y-3">
-                      <p className="text-sm font-bold text-[#235D42]">
+                    <div className="bg-[#FFF9F2] rounded-xl p-4 border border-[#E4EBE6] space-y-3">
+                      <p className="text-sm font-bold text-[#205B45]">
                         {language === 'kn' ? 'ಮಧ್ಯವರ್ತಿ ಬಿಲ್ ವಿವರ ಬದಲಿಸಿ' : 'Edit Mediator Bill Details'}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-sm font-bold text-[#26352B] mb-1">
+                          <label className="block text-sm font-bold text-[#303632] mb-1">
                             {t.grossWeight}
                           </label>
                           <input
@@ -538,11 +548,11 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                             step="0.01"
                             value={editForm.mediatorWeight}
                             onChange={e => setEditForm({ ...editForm, mediatorWeight: e.target.value })}
-                            className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-white text-base font-bold"
+                            className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-white text-base font-bold"
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-[#26352B] mb-1">
+                          <label className="block text-sm font-bold text-[#303632] mb-1">
                             {t.baseRate}
                           </label>
                           <input
@@ -551,21 +561,21 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                             step="0.5"
                             value={editForm.mediatorRate}
                             onChange={e => setEditForm({ ...editForm, mediatorRate: e.target.value })}
-                            className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-white text-base font-bold"
+                            className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-white text-base font-bold"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-[#26352B] mb-1">{t.notes}</label>
+                        <label className="block text-sm font-bold text-[#303632] mb-1">{t.notes}</label>
                         <input
                           type="text"
                           value={editForm.notes}
                           onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-white text-base"
+                          className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-white text-base"
                         />
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <span className="text-sm font-bold text-[#235D42]">
+                        <span className="text-sm font-bold text-[#205B45]">
                           {t.mediatorBillAmt}:{' '}
                           {fmtINR(
                             (Number(editForm.mediatorWeight) || 0) * (Number(editForm.mediatorRate) || 0)
@@ -576,7 +586,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                             type="button"
                             onClick={() => setEditingId(null)}
                             disabled={isSavingEdit}
-                            className="px-4 py-2.5 bg-white border border-[#DCE6DF] text-[#26352B] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
+                            className="px-4 py-2.5 bg-white border border-[#E4EBE6] text-[#303632] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
                           >
                             <X className="w-4 h-4" />
                             <span>{t.cancel}</span>
@@ -585,7 +595,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                             type="button"
                             onClick={() => handleSaveEdit(b.id)}
                             disabled={isSavingEdit}
-                            className="px-5 py-2.5 bg-[#235D42] hover:bg-[#1b4a34] disabled:opacity-60 text-white font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
+                            className="px-5 py-2.5 bg-[#205B45] hover:bg-[#287A58] disabled:opacity-60 text-white font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
                           >
                             {isSavingEdit ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -601,15 +611,15 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
 
                   {/* Payment Summary & Action Buttons */}
                   {!isEditing && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EDF4EF]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EEF5F0]">
                       <div className="text-sm">
-                        <span className="text-[#5E6D63]">{t.totalPaid}: </span>
-                        <span className="font-bold text-[#235D42]">{fmtINR(paid)}</span>
-                        <span className="mx-2 text-[#DCE6DF]">|</span>
-                        <span className="text-[#5E6D63]">{t.balanceDue}: </span>
+                        <span className="text-[#5B665F]">{t.totalPaid}: </span>
+                        <span className="font-bold text-[#205B45]">{fmtINR(paid)}</span>
+                        <span className="mx-2 text-[#E4EBE6]">|</span>
+                        <span className="text-[#5B665F]">{t.balanceDue}: </span>
                         <span
                           className={`font-extrabold ${
-                            due > 0 ? 'text-red-700' : 'text-[#235D42]'
+                            due > 0 ? 'text-red-700' : 'text-[#205B45]'
                           }`}
                         >
                           {fmtINR(due)}
@@ -620,7 +630,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                         <button
                           type="button"
                           onClick={() => handleStartEdit(b)}
-                          className="px-4 py-2.5 bg-[#FAF7F2] hover:bg-[#EDF4EF] border border-[#DCE6DF] text-[#235D42] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
+                          className="px-4 py-2.5 bg-[#FFF9F2] hover:bg-[#EEF5F0] border border-[#E4EBE6] text-[#205B45] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
                         >
                           <Edit2 className="w-4 h-4" />
                           <span>{t.edit}</span>
@@ -630,7 +640,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                           <button
                             type="button"
                             onClick={() => handleAcceptBill(b)}
-                            className="px-4 py-2.5 bg-[#EDF4EF] hover:bg-[#DCE6DF] text-[#235D42] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
+                            className="px-4 py-2.5 bg-[#EEF5F0] hover:bg-[#E4EBE6] text-[#205B45] font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
                           >
                             <Check className="w-4 h-4" />
                             <span>{t.acceptBill}</span>
@@ -641,9 +651,9 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                           <button
                             type="button"
                             onClick={() => openPayModal(b)}
-                            className="px-5 py-2.5 bg-[#235D42] hover:bg-[#1b4a34] text-white font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
+                            className="px-5 py-2.5 bg-[#205B45] hover:bg-[#287A58] text-white font-bold rounded-xl text-sm inline-flex items-center gap-1.5"
                           >
-                            <CreditCard className="w-4 h-4 text-[#F6D38A]" />
+                            <CreditCard className="w-4 h-4 text-[#E6C875]" />
                             <span>{t.payNow}</span>
                           </button>
                         )}
@@ -652,7 +662,7 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                   )}
 
                   {b.notes && !isEditing && (
-                    <p className="text-sm text-[#5E6D63] italic">{b.notes}</p>
+                    <p className="text-sm text-[#5B665F] italic">{b.notes}</p>
                   )}
                 </div>
               );
@@ -668,13 +678,13 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
           onClick={() => !isPaying && setPayBill(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 border border-[#DCE6DF]"
+            className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)]"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h3 className="text-xl font-bold text-[#235D42]">{t.payMediator}</h3>
-                <p className="text-sm text-[#5E6D63] mt-0.5">
+                <h3 className="text-xl font-bold text-[#205B45]">{t.payMediator}</h3>
+                <p className="text-sm text-[#5B665F] mt-0.5">
                   {language === 'kn'
                     ? payBill.mediatorKannadaName || payBill.mediatorName
                     : payBill.mediatorName}{' '}
@@ -684,20 +694,20 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
               <button
                 type="button"
                 onClick={() => !isPaying && setPayBill(null)}
-                className="p-2 rounded-xl text-[#5E6D63] hover:bg-[#EDF4EF]"
+                className="p-2 rounded-xl text-[#5B665F] hover:bg-[#EEF5F0]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="mb-4 p-3.5 bg-[#FAF7F2] rounded-xl border border-[#DCE6DF] grid grid-cols-3 gap-2 text-sm">
+            <div className="mb-4 p-3.5 bg-[#FFF9F2] rounded-xl border border-[#E4EBE6] grid grid-cols-3 gap-2 text-sm">
               <div>
-                <span className="text-[#5E6D63] block text-xs font-semibold">{t.totalBilled}</span>
-                <span className="font-bold text-[#26352B]">{fmtINR(getBillTarget(payBill))}</span>
+                <span className="text-[#5B665F] block text-xs font-semibold">{t.totalBilled}</span>
+                <span className="font-bold text-[#303632]">{fmtINR(getBillTarget(payBill))}</span>
               </div>
               <div>
-                <span className="text-[#5E6D63] block text-xs font-semibold">{t.totalPaid}</span>
-                <span className="font-bold text-[#235D42]">{fmtINR(payBill.paidAmount || 0)}</span>
+                <span className="text-[#5B665F] block text-xs font-semibold">{t.totalPaid}</span>
+                <span className="font-bold text-[#205B45]">{fmtINR(payBill.paidAmount || 0)}</span>
               </div>
               <div className="text-right">
                 <span className="text-red-700 block text-xs font-semibold">{t.balanceDue}</span>
@@ -715,11 +725,11 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
             <form onSubmit={handleRecordPayment} className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-sm font-bold text-[#26352B]">{t.paymentAmount}</label>
+                  <label className="text-sm font-bold text-[#303632]">{t.paymentAmount}</label>
                   <button
                     type="button"
                     onClick={() => setPayForm({ ...payForm, amount: String(getBillDue(payBill)) })}
-                    className="text-sm font-bold text-[#235D42] hover:underline"
+                    className="text-sm font-bold text-[#205B45] hover:underline"
                   >
                     {language === 'kn' ? 'ಪೂರ್ಣ ಬಾಕಿ' : 'Full Due'}
                   </button>
@@ -731,24 +741,24 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                   max={getBillDue(payBill)}
                   value={payForm.amount}
                   onChange={e => setPayForm({ ...payForm, amount: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-[#FAF7F2] text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-[#235D42]"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-[#FFF9F2] text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-[#205B45]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.paymentDate}</label>
+                <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.paymentDate}</label>
                 <input
                   type="date"
                   value={payForm.date}
                   onChange={e => setPayForm({ ...payForm, date: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-[#FAF7F2] text-base"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-[#FFF9F2] text-base"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.paymentMethod}</label>
+                <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.paymentMethod}</label>
                 <div className="grid grid-cols-1 gap-2">
                   {paymentMethods.map(m => (
                     <button
@@ -757,8 +767,8 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                       onClick={() => setPayForm({ ...payForm, method: m.value })}
                       className={`px-4 py-3 rounded-xl text-sm font-bold border text-left transition ${
                         payForm.method === m.value
-                          ? 'bg-[#235D42] text-white border-[#235D42]'
-                          : 'bg-white text-[#26352B] border-[#DCE6DF] hover:bg-[#EDF4EF]'
+                          ? 'bg-[#205B45] text-white border-[#205B45]'
+                          : 'bg-white text-[#303632] border-[#E4EBE6] hover:bg-[#EEF5F0]'
                       }`}
                     >
                       {m.label}
@@ -768,12 +778,12 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.notes}</label>
+                <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.notes}</label>
                 <input
                   type="text"
                   value={payForm.notes}
                   onChange={e => setPayForm({ ...payForm, notes: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#DCE6DF] bg-[#FAF7F2] text-base"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E4EBE6] bg-[#FFF9F2] text-base"
                 />
               </div>
 
@@ -782,14 +792,14 @@ export const BillVerification: React.FC<BillVerificationProps> = ({ language, on
                   type="button"
                   onClick={() => setPayBill(null)}
                   disabled={isPaying}
-                  className="px-5 py-3 bg-[#FAF7F2] hover:bg-[#EDF4EF] border border-[#DCE6DF] text-[#26352B] font-bold rounded-xl text-base"
+                  className="px-5 py-3 bg-[#FFF9F2] hover:bg-[#EEF5F0] border border-[#E4EBE6] text-[#303632] font-bold rounded-xl text-base"
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={isPaying}
-                  className="px-6 py-3 bg-[#235D42] hover:bg-[#1b4a34] disabled:opacity-60 text-white font-bold rounded-xl text-base inline-flex items-center gap-2"
+                  className="px-6 py-3 bg-[#205B45] hover:bg-[#287A58] disabled:opacity-60 text-white font-bold rounded-xl text-base inline-flex items-center gap-2"
                 >
                   {isPaying && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{isPaying ? t.saving : t.recordPayment}</span>

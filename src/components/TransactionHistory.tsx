@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { translations } from '../locales/translations';
+import { authFetch } from '../utils/authSession';
 import {
   History,
   AlertCircle,
@@ -41,26 +42,29 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [language]);
 
   const fetchHistory = async () => {
     setIsLoading(true);
     setErrorMsg('');
     try {
       const [purRes, saleRes, expRes, payRes, medRes, auditRes] = await Promise.all([
-        fetch('/api/purchases'),
-        fetch('/api/sales'),
-        fetch('/api/expenses'),
-        fetch('/api/payments'),
-        fetch('/api/mediators'),
-        fetch('/api/audit')
+        authFetch('/api/purchases'),
+        authFetch('/api/sales'),
+        authFetch('/api/expenses'),
+        authFetch('/api/payments'),
+        authFetch('/api/mediators'),
+        authFetch('/api/audit')
       ]);
+      if (!purRes.ok || !saleRes.ok || !expRes.ok || !payRes.ok || !medRes.ok) {
+        throw new Error('Failed to load one or more record lists.');
+      }
       const [purchases, sales, expenses, payments, mediators, logs] = await Promise.all([
-        purRes.ok ? purRes.json() : [],
-        saleRes.ok ? saleRes.json() : [],
-        expRes.ok ? expRes.json() : [],
-        payRes.ok ? payRes.json() : [],
-        medRes.ok ? medRes.json() : [],
+        purRes.json(),
+        saleRes.json(),
+        expRes.json(),
+        payRes.json(),
+        medRes.json(),
         auditRes.ok ? auditRes.json() : []
       ]);
 
@@ -165,8 +169,10 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ravi-chicken-history-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `ravi-chicken-history-${new Date().toLocaleDateString('en-CA')}.csv`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     window.URL.revokeObjectURL(url);
   };
 
@@ -181,7 +187,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
       case 'sale':
         return {
           label: t.salesLabel,
-          cls: 'bg-[#EDF4EF] text-[#235D42] border-[#DCE6DF]',
+          cls: 'bg-[#EEF5F0] text-[#205B45] border-[#E4EBE6]',
           icon: TrendingUp
         };
       case 'expense':
@@ -215,12 +221,12 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
       {/* Page Title & Quick Tools */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-[#EDF4EF] rounded-xl text-[#235D42]">
+          <div className="p-2.5 bg-[#EEF5F0] rounded-xl text-[#205B45]">
             <History className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-[#235D42]">{t.history}</h2>
-            <p className="text-sm text-[#5E6D63]">
+            <h2 className="text-2xl font-bold text-[#205B45]">{t.history}</h2>
+            <p className="text-sm text-[#5B665F]">
               {language === 'kn'
                 ? 'ದಿನಾಂಕ ಪ್ರಕಾರ ಎಲ್ಲಾ ದಾಖಲೆಗಳು'
                 : 'All entries grouped by date'}
@@ -233,7 +239,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="px-4 py-2.5 bg-white hover:bg-[#EDF4EF] disabled:opacity-50 border border-[#DCE6DF] text-[#235D42] rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-white hover:bg-[#EEF5F0] disabled:opacity-50 border border-[#E4EBE6] text-[#205B45] rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
           >
             <Download className="w-4 h-4" />
             <span>{t.exportCsv}</span>
@@ -241,7 +247,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
           <button
             type="button"
             onClick={fetchHistory}
-            className="px-3.5 py-2.5 bg-white hover:bg-[#EDF4EF] border border-[#DCE6DF] text-[#235D42] rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2.5 bg-white hover:bg-[#EEF5F0] border border-[#E4EBE6] text-[#205B45] rounded-xl text-sm font-bold inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -258,15 +264,15 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
       {!showAudit ? (
         <>
           {/* Search & Simple Filter Buttons */}
-          <div className="bg-white rounded-2xl border border-[#DCE6DF] p-4 space-y-3">
+          <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-4 space-y-3">
             <div className="relative">
-              <Search className="w-5 h-5 text-[#5E6D63] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-5 h-5 text-[#5B665F] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={t.searchPlaceholder}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#DCE6DF] bg-[#FAF7F2] text-base focus:outline-none focus:ring-2 focus:ring-[#235D42]"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#E4EBE6] bg-[#FFF9F2] text-base focus:outline-none focus:ring-2 focus:ring-[#205B45]"
               />
             </div>
 
@@ -287,8 +293,8 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
                     onClick={() => setFilterType(item.id)}
                     className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${
                       filterType === item.id
-                        ? 'bg-[#235D42] text-white border-[#235D42]'
-                        : 'bg-[#FAF7F2] text-[#26352B] border-[#DCE6DF] hover:bg-[#EDF4EF]'
+                        ? 'bg-[#205B45] text-white border-[#205B45]'
+                        : 'bg-[#FFF9F2] text-[#303632] border-[#E4EBE6] hover:bg-[#EEF5F0]'
                     }`}
                   >
                     {item.label}
@@ -297,7 +303,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
               </div>
 
               {filtered.length > 0 && (
-                <p className="text-sm font-bold text-[#235D42]">
+                <p className="text-sm font-bold text-[#205B45]">
                   {filtered.length} {language === 'kn' ? 'ದಾಖಲೆಗಳು' : 'entries'} • {fmtINR(totalFiltered)}
                 </p>
               )}
@@ -306,12 +312,12 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
 
           {/* Date-wise Grouped Notebook Entries */}
           {isLoading ? (
-            <div className="bg-white rounded-2xl border border-[#DCE6DF] p-10 text-center text-[#5E6D63]">
-              <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-[#235D42]" />
+            <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-10 text-center text-[#5B665F]">
+              <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-[#205B45]" />
               <p className="text-base font-medium">{t.loading}</p>
             </div>
           ) : groupedByDate.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-[#DCE6DF] p-10 text-center text-[#5E6D63]">
+            <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] p-10 text-center text-[#5B665F]">
               <p className="text-base font-medium">{t.noRecords}</p>
             </div>
           ) : (
@@ -319,13 +325,13 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
               {groupedByDate.map(group => (
                 <div key={group.date} className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
-                    <h3 className="text-base font-bold text-[#235D42]">
+                    <h3 className="text-base font-bold text-[#205B45]">
                       {formatHeadingDate(group.date)}
                     </h3>
-                    <span className="text-xs font-semibold text-[#5E6D63]">{group.date}</span>
+                    <span className="text-xs font-semibold text-[#5B665F]">{group.date}</span>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-[#DCE6DF] divide-y divide-[#EDF4EF] overflow-hidden">
+                  <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] divide-y divide-[#EEF5F0] overflow-hidden">
                     {group.items.map(tx => {
                       const style = getTypeStyle(tx.type);
                       const Icon = style.icon;
@@ -342,7 +348,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
                             </div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-base font-bold text-[#26352B] truncate">
+                                <span className="text-base font-bold text-[#303632] truncate">
                                   {tx.title}
                                 </span>
                                 <span
@@ -352,14 +358,14 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
                                 </span>
                               </div>
                               {tx.subtitle && (
-                                <p className="text-sm text-[#5E6D63] truncate mt-0.5">
+                                <p className="text-sm text-[#5B665F] truncate mt-0.5">
                                   {tx.subtitle}
                                 </p>
                               )}
                             </div>
                           </div>
 
-                          <p className="text-lg font-extrabold text-[#26352B] whitespace-nowrap">
+                          <p className="text-lg font-extrabold text-[#303632] whitespace-nowrap">
                             {fmtINR(tx.amount)}
                           </p>
                         </div>
@@ -373,19 +379,19 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
         </>
       ) : (
         /* Optional Quiet Activity Log */
-        <div className="bg-white rounded-2xl border border-[#DCE6DF] divide-y divide-[#EDF4EF] overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)] divide-y divide-[#EEF5F0] overflow-hidden">
           {auditLogs.length === 0 ? (
-            <div className="p-8 text-center text-[#5E6D63] text-base">{t.noRecords}</div>
+            <div className="p-8 text-center text-[#5B665F] text-base">{t.noRecords}</div>
           ) : (
             auditLogs.map(log => (
               <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-[#26352B]">{log.details}</p>
-                  <p className="text-xs text-[#5E6D63] mt-0.5">
+                  <p className="text-sm font-bold text-[#303632]">{log.details}</p>
+                  <p className="text-xs text-[#5B665F] mt-0.5">
                     {log.action} • {log.user}
                   </p>
                 </div>
-                <span className="text-xs text-[#5E6D63] whitespace-nowrap">
+                <span className="text-xs text-[#5B665F] whitespace-nowrap">
                   {log.timestamp ? new Date(log.timestamp).toLocaleString('en-IN') : '-'}
                 </span>
               </div>
@@ -399,7 +405,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ language
         <button
           type="button"
           onClick={() => setShowAudit(!showAudit)}
-          className="text-sm font-semibold text-[#5E6D63] hover:text-[#235D42] underline"
+          className="text-sm font-semibold text-[#5B665F] hover:text-[#205B45] underline"
         >
           {showAudit
             ? language === 'kn'

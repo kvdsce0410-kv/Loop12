@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { translations } from '../locales/translations';
+import { authFetch } from '../utils/authSession';
 import { BillVerification } from './BillVerification';
 import { CreditCard, CheckCircle2, AlertCircle, Loader2, Trash2, CheckSquare } from 'lucide-react';
 
@@ -20,7 +21,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
     mediatorId: '',
     billId: '',
     amount: '',
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toLocaleDateString('en-CA'),
     method: 'Cash',
     notes: ''
   });
@@ -37,9 +38,9 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
   const fetchData = async () => {
     try {
       const [medRes, billRes, payRes] = await Promise.all([
-        fetch('/api/mediators'),
-        fetch('/api/bills'),
-        fetch('/api/payments')
+        authFetch('/api/mediators'),
+        authFetch('/api/bills'),
+        authFetch('/api/payments')
       ]);
       if (!medRes.ok || !billRes.ok || !payRes.ok) throw new Error('Failed to load');
       const [medData, billData, payData] = await Promise.all([
@@ -47,13 +48,16 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
         billRes.json(),
         payRes.json()
       ]);
-      setMediators(Array.isArray(medData) ? medData : []);
+      const list = Array.isArray(medData) ? medData : [];
+      setMediators(list);
       setBills(Array.isArray(billData) ? billData : []);
       setPayments(Array.isArray(payData) ? payData : []);
 
-      if ((medData || []).length > 0 && !formData.mediatorId) {
-        setFormData(prev => ({ ...prev, mediatorId: medData[0].id }));
-      }
+      setFormData(prev => {
+        const stillExists = list.some((m: any) => m.id === prev.mediatorId);
+        if (stillExists) return prev;
+        return { ...prev, mediatorId: list[0]?.id || '', billId: '' };
+      });
     } catch (e) {
       console.error('Failed to load payment data', e);
       setErrorMsg(language === 'kn' ? 'ಪಾವತಿ ಮಾಹಿತಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ.' : 'Could not load payments.');
@@ -101,7 +105,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
 
     setIsSaving(true);
     try {
-      const res = await fetch('/api/payments', {
+      const res = await authFetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -121,7 +125,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
         ...prev,
         billId: '',
         amount: '',
-        date: new Date().toISOString().split('T')[0],
+        date: new Date().toLocaleDateString('en-CA'),
         notes: ''
       }));
       await fetchData();
@@ -137,14 +141,16 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
   const handleDelete = async (id: string) => {
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/payments/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await authFetch(`/api/payments/${id}`, { method: 'DELETE' });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
       setConfirmDeleteId(null);
       await fetchData();
       onDataChange?.();
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to delete payment', e);
-      setErrorMsg(language === 'kn' ? 'ಅಳಿಸಲು ವಿಫಲವಾಗಿದೆ.' : 'Could not delete payment.');
+      setErrorMsg(e?.message || (language === 'kn' ? 'ಅಳಿಸಲು ವಿಫಲವಾಗಿದೆ.' : 'Could not delete payment.'));
+      setConfirmDeleteId(null);
     }
   };
 
@@ -153,20 +159,20 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
   return (
     <div className="space-y-5">
       {/* Two Simple Tabs */}
-      <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-[#DCE6DF]">
+      <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)]">
         <button
           type="button"
           onClick={() => setSubTab('bills')}
           className={`py-3 rounded-xl font-bold text-base inline-flex items-center justify-center space-x-2 transition ${
             subTab === 'bills'
-              ? 'bg-[#235D42] text-white'
-              : 'text-[#26352B] hover:bg-[#EDF4EF]'
+              ? 'bg-[#205B45] text-white'
+              : 'text-[#303632] hover:bg-[#EEF5F0]'
           }`}
         >
           <CheckSquare className="w-5 h-5" />
           <span>{t.billsTab}</span>
           {unpaidCount > 0 && (
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${subTab === 'bills' ? 'bg-[#F6D38A] text-[#26352B]' : 'bg-red-100 text-red-700'}`}>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${subTab === 'bills' ? 'bg-[#E6C875] text-[#303632]' : 'bg-red-100 text-red-700'}`}>
               {unpaidCount}
             </span>
           )}
@@ -176,8 +182,8 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
           onClick={() => setSubTab('pay')}
           className={`py-3 rounded-xl font-bold text-base inline-flex items-center justify-center space-x-2 transition ${
             subTab === 'pay'
-              ? 'bg-[#235D42] text-white'
-              : 'text-[#26352B] hover:bg-[#EDF4EF]'
+              ? 'bg-[#205B45] text-white'
+              : 'text-[#303632] hover:bg-[#EEF5F0]'
           }`}
         >
           <CreditCard className="w-5 h-5" />
@@ -195,8 +201,8 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
         />
       ) : (
         <div className="space-y-6">
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#DCE6DF]">
-            <h2 className="text-xl font-bold text-[#235D42] mb-5">{t.recordPaymentTab}</h2>
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)]">
+            <h2 className="text-xl font-bold text-[#205B45] mb-5">{t.recordPaymentTab}</h2>
 
             {successMsg && (
               <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl flex items-center space-x-2 text-base font-semibold">
@@ -214,26 +220,39 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.mediator}</label>
+                  <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.mediator}</label>
                   <select
                     value={formData.mediatorId}
                     onChange={e => {
                       setErrorMsg('');
                       setFormData({ ...formData, mediatorId: e.target.value, billId: '' });
                     }}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-[#DCE6DF] bg-[#FAF7F2] text-base focus:outline-none focus:border-[#235D42]"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-[#E4EBE6] bg-[#FFF9F2] text-base focus:outline-none focus:border-[#205B45]"
                     required
                   >
-                    {mediators.map(m => (
-                      <option key={m.id} value={m.id}>
-                        {language === 'kn' ? (m.kannadaName || m.name) : m.name}
+                    {mediators.length === 0 ? (
+                      <option value="">
+                        {language === 'kn' ? '-- ಮೊದಲು ಮಧ್ಯವರ್ತಿ ಸೇರಿಸಿ --' : '-- Add a mediator first --'}
                       </option>
-                    ))}
+                    ) : (
+                      mediators.map(m => (
+                        <option key={m.id} value={m.id}>
+                          {language === 'kn' ? (m.kannadaName || m.name) : m.name}
+                        </option>
+                      ))
+                    )}
                   </select>
+                  {mediators.length === 0 && (
+                    <p className="text-xs font-medium text-amber-800 mt-1">
+                      {language === 'kn'
+                        ? 'ಪಾವತಿ ಬರೆಯುವ ಮೊದಲು ದಯವಿಟ್ಟು "ಮಧ್ಯವರ್ತಿಗಳು" ವಿಭಾಗದಲ್ಲಿ ಮಧ್ಯವರ್ತಿಯನ್ನು ಸೇರಿಸಿ.'
+                        : 'Please add a mediator in the Mediators section before recording a payment.'}
+                    </p>
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.billVerification} ({t.optional})</label>
+                  <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.billVerification} ({t.optional})</label>
                   <select
                     value={formData.billId}
                     onChange={e => {
@@ -245,7 +264,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
                         amount: bill ? String(bill.balanceDue) : formData.amount
                       });
                     }}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-[#DCE6DF] bg-[#FAF7F2] text-base focus:outline-none focus:border-[#235D42]"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-[#E4EBE6] bg-[#FFF9F2] text-base focus:outline-none focus:border-[#205B45]"
                   >
                     <option value="">-- {language === 'kn' ? 'ಸಾಮಾನ್ಯ ಪಾವತಿ' : 'General payment'} --</option>
                     {unpaidFilteredBills.map(b => (
@@ -255,7 +274,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
                     ))}
                   </select>
                   {unpaidFilteredBills.length === 0 && (
-                    <p className="text-xs font-medium text-[#235D42] mt-1">
+                    <p className="text-xs font-medium text-[#205B45] mt-1">
                       {language === 'kn'
                         ? 'ಈ ಮಧ್ಯವರ್ತಿಯ ಎಲ್ಲಾ ಬಿಲ್‌ಗಳು ಪಾವತಿಯಾಗಿವೆ.'
                         : 'All bills for this mediator are already paid.'}
@@ -265,7 +284,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-sm font-bold text-[#26352B]">{t.paymentAmount}</label>
+                    <label className="block text-sm font-bold text-[#303632]">{t.paymentAmount}</label>
                     {selectedBillDue !== null && selectedBillDue > 0 && (
                       <button
                         type="button"
@@ -273,7 +292,7 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
                           setErrorMsg('');
                           setFormData(prev => ({ ...prev, amount: String(selectedBillDue) }));
                         }}
-                        className="text-xs font-bold text-[#235D42] hover:underline"
+                        className="text-xs font-bold text-[#205B45] hover:underline"
                       >
                         {language === 'kn'
                           ? `ಪೂರ್ಣ ಬಾಕಿ ₹${selectedBillDue.toLocaleString('en-IN')}`
@@ -293,25 +312,25 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
                       setErrorMsg('');
                       setFormData({ ...formData, amount: e.target.value });
                     }}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-[#DCE6DF] bg-[#FAF7F2] text-xl font-bold focus:outline-none focus:border-[#235D42]"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-[#E4EBE6] bg-[#FFF9F2] text-xl font-bold focus:outline-none focus:border-[#205B45]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.paymentDate}</label>
+                  <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.paymentDate}</label>
                   <input
                     type="date"
                     value={formData.date}
                     onChange={e => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-[#DCE6DF] bg-[#FAF7F2] text-base focus:outline-none focus:border-[#235D42]"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-[#E4EBE6] bg-[#FFF9F2] text-base focus:outline-none focus:border-[#205B45]"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#26352B] mb-2">{t.paymentMethod}</label>
+                <label className="block text-sm font-bold text-[#303632] mb-2">{t.paymentMethod}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { id: 'Cash', label: t.cash },
@@ -324,8 +343,8 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
                       onClick={() => setFormData({ ...formData, method: m.id })}
                       className={`py-3 rounded-xl text-sm font-bold border-2 transition ${
                         formData.method === m.id
-                          ? 'bg-[#235D42] text-white border-[#235D42]'
-                          : 'bg-[#FAF7F2] text-[#26352B] border-[#DCE6DF]'
+                          ? 'bg-[#205B45] text-white border-[#205B45]'
+                          : 'bg-[#FFF9F2] text-[#303632] border-[#E4EBE6]'
                       }`}
                     >
                       {m.label}
@@ -335,19 +354,19 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#26352B] mb-1.5">{t.notes}</label>
+                <label className="block text-sm font-bold text-[#303632] mb-1.5">{t.notes}</label>
                 <input
                   type="text"
                   value={formData.notes}
                   onChange={e => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-[#DCE6DF] bg-[#FAF7F2] text-base focus:outline-none focus:border-[#235D42]"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-[#E4EBE6] bg-[#FFF9F2] text-base focus:outline-none focus:border-[#205B45]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full bg-[#235D42] hover:bg-[#1b4a34] disabled:opacity-60 text-white py-4 rounded-xl font-bold text-lg transition flex items-center justify-center space-x-2"
+                className="w-full bg-[#205B45] hover:bg-[#287A58] disabled:opacity-60 text-white py-4 rounded-xl font-bold text-lg transition flex items-center justify-center space-x-2"
               >
                 {isSaving && <Loader2 className="w-5 h-5 animate-spin" />}
                 <span>{isSaving ? t.saving : t.recordPayment}</span>
@@ -355,30 +374,30 @@ export const PaymentsManager: React.FC<PaymentsManagerProps> = ({ language, onDa
             </form>
           </div>
 
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#DCE6DF]">
-            <h3 className="text-lg font-bold text-[#26352B] mb-4">{t.payments}</h3>
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E4EBE6] shadow-[0_1px_3px_rgba(32,91,69,0.04)]">
+            <h3 className="text-lg font-bold text-[#303632] mb-4">{t.payments}</h3>
             {payments.length === 0 ? (
-              <p className="text-base text-[#5E6D63] text-center py-6">{t.noRecords}</p>
+              <p className="text-base text-[#5B665F] text-center py-6">{t.noRecords}</p>
             ) : (
               <div className="space-y-3">
                 {payments.map(p => {
                   const med = mediators.find(m => m.id === p.mediatorId);
                   return (
-                    <div key={p.id} className="p-4 rounded-xl border border-[#DCE6DF] bg-[#FAF7F2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div key={p.id} className="p-4 rounded-xl border border-[#E4EBE6] bg-[#FFF9F2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <p className="text-base font-bold text-[#26352B]">
+                        <p className="text-base font-bold text-[#303632]">
                           {med ? (language === 'kn' ? (med.kannadaName || med.name) : med.name) : 'Mediator'}
                         </p>
-                        <p className="text-sm text-[#5E6D63]">
+                        <p className="text-sm text-[#5B665F]">
                           {p.date} • {p.method}{p.notes ? ` • ${p.notes}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-3">
-                        <span className="text-xl font-extrabold text-[#235D42]">₹{Number(p.amount || 0).toLocaleString('en-IN')}</span>
+                        <span className="text-xl font-extrabold text-[#205B45]">₹{Number(p.amount || 0).toLocaleString('en-IN')}</span>
                         {confirmDeleteId === p.id ? (
                           <div className="flex items-center space-x-1.5">
                             <button type="button" onClick={() => handleDelete(p.id)} className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm font-bold">{t.confirmYes}</button>
-                            <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3 py-1.5 bg-gray-200 text-[#26352B] rounded-lg text-sm font-bold">{t.cancel}</button>
+                            <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3 py-1.5 bg-gray-200 text-[#303632] rounded-lg text-sm font-bold">{t.cancel}</button>
                           </div>
                         ) : (
                           <button type="button" onClick={() => setConfirmDeleteId(p.id)} className="p-2 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50" title={t.delete}>

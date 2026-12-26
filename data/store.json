@@ -9,7 +9,7 @@
     "tagline": "Fresh, Tender & Hygienic Chicken Daily"
   },
   "settings": {
-    "defaultRateAdjustment": -4,
+    "defaultRateAdjustment": 0,
     "mtWeightRule": "deduct_per_kg",
     "defaultMtDeduction": 0.5,
     "currencySymbol": "₹"
@@ -46,173 +46,11 @@
       "active": true
     }
   ],
-  "mediators": [
-    {
-      "id": "med-1",
-      "name": "Karnataka Poultry Farms",
-      "kannadaName": "ಕರ್ನಾಟಕ ಪೌಲ್ಟ್ರಿ ಫಾರ್ಮ್ಸ್",
-      "phone": "9844011223",
-      "address": "Devanahalli, Bengaluru",
-      "status": "active",
-      "notes": "Main supplier for boiler"
-    },
-    {
-      "id": "med-2",
-      "name": "Green Valley Feeds & Suppliers",
-      "kannadaName": "ಗ್ರೀನ್ ವ್ಯಾಲಿ ಸಪ್ಲೈಯರ್ಸ್",
-      "phone": "9900122334",
-      "address": "Nelamangala",
-      "status": "active",
-      "notes": "Natti chicken specialist"
-    },
-    {
-      "id": "med-3",
-      "name": "Shri Venkateshwara Traders",
-      "kannadaName": "ಶ್ರೀ ವೆಂಕಟೇಶ್ವರ ಟ್ರೇಡರ್ಸ್",
-      "phone": "9448155667",
-      "address": "Yeshwanthpur Market",
-      "status": "active",
-      "notes": "Regular weekly supplier"
-    }
-  ],
-  "purchases": [
-    {
-      "id": "pur-1",
-      "date": "2026-12-24",
-      "mediatorId": "med-1",
-      "mediatorName": "Karnataka Poultry Farms",
-      "categoryId": "cat-1",
-      "categoryName": "Boiler Chicken",
-      "grossWeight": 450.5,
-      "mtWeight": 5.5,
-      "netWeight": 445,
-      "baseRate": 140,
-      "rateAdjustment": -4,
-      "finalRate": 136,
-      "totalAmount": 60520,
-      "notes": "Morning delivery batch 1",
-      "createdAt": "2026-12-22T15:24:09.389Z"
-    },
-    {
-      "id": "pur-2",
-      "date": "2026-12-24",
-      "mediatorId": "med-2",
-      "mediatorName": "Green Valley Feeds & Suppliers",
-      "categoryId": "cat-2",
-      "categoryName": "Natti Chicken",
-      "grossWeight": 120,
-      "mtWeight": 2,
-      "netWeight": 118,
-      "baseRate": 260,
-      "rateAdjustment": 0,
-      "finalRate": 260,
-      "totalAmount": 30680,
-      "notes": "Special quality Natti",
-      "createdAt": "2026-12-23T15:24:09.389Z"
-    }
-  ],
-  "bills": [
-    {
-      "id": "bill-1",
-      "purchaseId": "pur-1",
-      "mediatorId": "med-1",
-      "mediatorWeight": 446,
-      "mediatorRate": 136,
-      "mediatorCutting": -4,
-      "mediatorBillAmount": 60656,
-      "shopCalculatedAmount": 60520,
-      "weightDifference": 1,
-      "amountDifference": 136,
-      "status": "Needs Review",
-      "paymentStatus": "Partly Paid",
-      "acceptedAmount": 60520,
-      "notes": "Slight weight discrepancy of 1kg noted."
-    },
-    {
-      "id": "bill-2",
-      "purchaseId": "pur-2",
-      "mediatorId": "med-2",
-      "mediatorWeight": 118,
-      "mediatorRate": 260,
-      "mediatorCutting": 0,
-      "mediatorBillAmount": 30680,
-      "shopCalculatedAmount": 30680,
-      "weightDifference": 0,
-      "amountDifference": 0,
-      "status": "Matched",
-      "paymentStatus": "Paid",
-      "acceptedAmount": 30680,
-      "notes": "Bill perfectly matched."
-    }
-  ],
-  "sales": [
-    {
-      "id": "sale-1",
-      "date": "2026-12-22",
-      "amount": 68500,
-      "cashReceived": 40000,
-      "digitalReceived": 28500,
-      "notes": "Good weekend sales"
-    },
-    {
-      "id": "sale-2",
-      "date": "2026-12-23",
-      "amount": 45200,
-      "cashReceived": 25000,
-      "digitalReceived": 20200,
-      "notes": "Weekday regular sales"
-    }
-  ],
-  "expenses": [
-    {
-      "id": "exp-1",
-      "date": "2026-12-22",
-      "category": "Worker Payments",
-      "amount": 1500,
-      "notes": "Daily helper wages"
-    },
-    {
-      "id": "exp-2",
-      "date": "2026-12-23",
-      "category": "Transportation",
-      "amount": 800,
-      "notes": "Delivery auto rent"
-    },
-    {
-      "id": "exp-3",
-      "date": "2026-12-24",
-      "category": "Electricity",
-      "amount": 1200,
-      "notes": "Shop power bill advance"
-    }
-  ],
-  "payments": [
-    {
-      "id": "pay-1",
-      "mediatorId": "med-2",
-      "billId": "bill-2",
-      "amount": 30680,
-      "date": "2026-12-23",
-      "method": "UPI",
-      "notes": "Full payment via Google Pay"
-    },
-    {
-      "id": "pay-2",
-      "mediatorId": "med-1",
-      "billId": "bill-1",
-      "amount": 30000,
-      "date": "2026-12-24",
-      "method": "Bank Transfer",
-      "notes": "First installment paid"
-    }
-  ],
-  "auditLogs": [
-    {
-      "id": "log-1",
-      "timestamp": "2026-12-24T15:24:09.389Z",
-      "action": "SYSTEM_INIT",
-      "user": "Ravi Kumar",
-      "details": "Initialized Ravi Chicken Center system database."
-    }
-  ]
+  "mediators": [],
+  "purchases": [],
+  "bills": [],
+  "sales": [],
+  "expenses": [],
+  "payments": [],
+  "auditLogs": []
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { translations } from '../locales/translations';
-import { LogOut, Menu, Settings, BookOpen } from 'lucide-react';
+import { LogOut, Menu, Settings } from 'lucide-react';
+import { HenIcon } from './HenIcon';
 
 interface HeaderProps {
   language: 'en' | 'kn';
@@ -22,43 +23,42 @@ export const Header: React.FC<HeaderProps> = ({
   const t = translations[language];
 
   return (
-    <header className="bg-[#235D42] text-white sticky top-0 z-30 border-b border-[#1b4a34]">
-      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-        <div className="flex items-center space-x-3 min-w-0">
+    <header className="bg-[#205B45] text-white sticky top-0 z-30 border-b border-[#194A38] pt-safe">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="md:hidden p-2 rounded-xl hover:bg-white/15 text-white"
+            className="md:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-white/15 text-white transition flex-shrink-0"
             aria-label="Open menu"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="w-5 h-5" />
           </button>
 
-          <div className="bg-[#FFF9EF] p-2 rounded-xl text-[#235D42] flex items-center justify-center flex-shrink-0">
-            <BookOpen className="w-5 h-5" />
+          <div className="bg-[#E6C875] w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-[#205B45] flex items-center justify-center flex-shrink-0 shadow-xs">
+            <HenIcon className="w-6 h-6" />
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-base sm:text-xl font-bold leading-tight truncate">
+            <h1 className="text-[15px] sm:text-lg font-bold leading-tight truncate tracking-[-0.01em]">
               {language === 'kn'
                 ? (shopProfile?.kannadaName || 'ರವಿ ಚಿಕನ್ ಸೆಂಟರ್')
                 : (shopProfile?.name || 'Ravi Chicken Center')}
             </h1>
-            <p className="text-xs text-[#E9F4EC] hidden sm:block">
+            <p className="text-xs text-[#DCECE2] hidden sm:block truncate">
               {t.subtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 flex-shrink-0">
-          {/* Simple Big Language Toggle */}
-          <div className="bg-white/15 rounded-xl p-1 flex items-center space-x-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="bg-white/12 rounded-xl p-1 flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-3 py-1.5 text-sm font-bold rounded-lg transition ${
+              className={`min-h-[32px] px-2.5 sm:px-3 text-xs sm:text-sm font-bold rounded-lg transition whitespace-nowrap ${
                 language === 'en'
-                  ? 'bg-[#FFF9EF] text-[#235D42]'
+                  ? 'bg-[#FFF9F2] text-[#205B45] shadow-xs'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -67,9 +67,9 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setLanguage('kn')}
-              className={`px-3 py-1.5 text-sm font-bold rounded-lg transition ${
+              className={`min-h-[32px] px-2.5 sm:px-3 text-xs sm:text-sm font-bold rounded-lg transition whitespace-nowrap ${
                 language === 'kn'
-                  ? 'bg-[#FFF9EF] text-[#235D42]'
+                  ? 'bg-[#FFF9F2] text-[#205B45] shadow-xs'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -81,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onOpenSettings}
             title={t.settings}
-            className="p-2 rounded-xl hover:bg-white/15 text-white transition"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-white/15 text-white transition"
             aria-label={t.settings}
           >
             <Settings className="w-5 h-5" />
@@ -91,9 +91,10 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onLogout}
             title={t.logout}
-            className="flex items-center space-x-1.5 bg-white/15 hover:bg-red-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition"
+            aria-label={t.logout}
+            className="min-h-[40px] flex items-center gap-1.5 bg-white/12 hover:bg-red-600 text-white px-2.5 sm:px-3.5 rounded-xl text-sm font-semibold transition whitespace-nowrap"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 flex-shrink-0" />
             <span className="hidden sm:inline">{t.logout}</span>
           </button>
         </div>
